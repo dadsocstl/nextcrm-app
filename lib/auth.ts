@@ -8,16 +8,8 @@ import { newUserNotify } from "./new-user-notify";
 import { PrismaAdapter } from "@next-auth/prisma-adapter";
 
 function getGoogleCredentials(): { clientId: string; clientSecret: string } {
-  const clientId = process.env.GOOGLE_ID;
-  const clientSecret = process.env.GOOGLE_SECRET;
-  if (!clientId || clientId.length === 0) {
-    throw new Error("Missing GOOGLE_ID");
-  }
-
-  if (!clientSecret || clientSecret.length === 0) {
-    throw new Error("Missing GOOGLE_SECRET");
-  }
-
+  const clientId = process.env.GOOGLE_ID || "";
+  const clientSecret = process.env.GOOGLE_SECRET || "";
   return { clientId, clientSecret };
 }
 
@@ -36,8 +28,8 @@ export const authOptions: NextAuthOptions = {
 
     GitHubProvider({
       name: "github",
-      clientId: process.env.GITHUB_ID!,
-      clientSecret: process.env.GITHUB_SECRET!,
+      clientId: process.env.GITHUB_ID || "",
+      clientSecret: process.env.GITHUB_SECRET || "",
     }),
 
     CredentialsProvider({
