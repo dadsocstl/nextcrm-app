@@ -8,7 +8,14 @@ declare global {
 
 // Prisma Client configuration with connection pooling and lifecycle management
 const prismaClientSingleton = () => {
-  const connectionString = `${process.env.DATABASE_URL}`;
+  const connectionString = process.env.DATABASE_URL;
+
+  if (!connectionString) {
+    throw new Error(
+      "DATABASE_URL is not set. Please set it to a valid PostgreSQL connection string."
+    );
+  }
+
   const pool = new Pool({ connectionString });
   const adapter = new PrismaPg(pool);
 
@@ -19,7 +26,6 @@ const prismaClientSingleton = () => {
 
   // Ensure graceful shutdown on hot reload in development
   if (process.env.NODE_ENV !== "production") {
-    // Clean up on process termination
     const cleanup = async () => {
       await client.$disconnect();
     };
@@ -32,15 +38,26 @@ const prismaClientSingleton = () => {
   return client;
 };
 
-let prisma: PrismaClient;
-
-if (process.env.NODE_ENV === "production") {
-  prisma = prismaClientSingleton();
-} else {
+// Lazy getter - only creates the PrismaClient when first accessed
+function getPrismaClient(): PrismaClient {
+  if (process.env.NODE_ENV === "production") {
+    return prismaClientSingleton();
+  }
   if (!global.cachedPrisma) {
     global.cachedPrisma = prismaClientSingleton();
   }
-  prisma = global.cachedPrisma;
+  return global.cachedPrisma;
 }
 
-export const prismadb = prisma;
+// Use a Proxy so that importing prismadb doesn't immediately create a connection.
+// The PrismaClient is only instantiated on first property access (e.g., prismadb.users.findFirst).
+export const prismadb: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop, receiver) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client, prop, receiver);
+    if (typeof value === "function") {
+      return value.bind(client);
+    }
+    return value;
+  },
+});

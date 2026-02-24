@@ -14,7 +14,7 @@ function getGoogleCredentials(): { clientId: string; clientSecret: string } {
 }
 
 export const authOptions: NextAuthOptions = {
-  secret: process.env.JWT_SECRET,
+  secret: process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "dev-secret-change-in-production",
   //adapter: PrismaAdapter(prismadb),
   session: {
     strategy: "jwt",
